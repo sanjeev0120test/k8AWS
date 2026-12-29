@@ -288,7 +288,7 @@ flowchart LR
 
 ### Layer 11 — CI
 
-GitHub Actions (`.github/workflows/ci.yaml`): `terraform fmt -check`, `terraform validate`, `yamllint manifests/`. Catches broken configs before anyone runs deploy. Does **not** deploy to AWS.
+GitHub Actions (`.github/workflows/ci.yaml`): `terraform fmt -check`, `terraform validate`, TFLint, `yamllint manifests/`, and kubeconform. Catches broken configs before anyone runs deploy. Does **not** deploy to AWS.
 
 ---
 
@@ -451,7 +451,7 @@ Verify these **before and during deploy** for a smooth run:
 | **Monitoring** | Prometheus + Alertmanager + Grafana (password from SSM, anonymous disabled) |
 | **Logging** | Fluent Bit DaemonSet |
 | **Backup** | Velero → S3 (5 GB free tier, 30-day lifecycle) |
-| **CI** | GitHub Actions: `terraform validate` + yamllint |
+| **CI** | GitHub Actions: Terraform fmt/validate, TFLint, yamllint, kubeconform |
 | **Verify** | 35 automated checks → `verify.log` |
 
 See [Complete technology stack](#complete-technology-stack) above for full definitions, real use cases, and manual steps.
@@ -956,7 +956,7 @@ k8AWS/
 │   └── helpers/
 │       └── ssm-exec.ps1    # SSM Run Command wrapper
 ├── .github/workflows/
-│   └── ci.yaml             # terraform validate + yamllint
+│   └── ci.yaml             # terraform, TFLint, yamllint, kubeconform
 ├── .gitignore
 ├── LICENSE
 └── README.md               # All documentation (this file)
@@ -982,7 +982,7 @@ Expert assessment of this repository layout against production architecture stan
 | **Observability triad** | ✅ Good | Metrics (Prometheus) + logs (Fluent Bit) + dashboards (Grafana) |
 | **Backup strategy** | ✅ Good | Velero to S3 with lifecycle expiration |
 | **Verification gate** | ✅ Good | 35-check `verify.ps1` before declaring success |
-| **CI validation** | ✅ Good | Terraform fmt/validate + yamllint on every push |
+| **CI validation** | ✅ Good | Terraform fmt/validate, TFLint, yamllint, and kubeconform on every push |
 | **Cost guardrails** | ✅ Good | No NAT, no ALB, instance type/region locked in Terraform |
 | **Manifest delivery** | ✅ Good | S3 sync avoids SSM payload limits — production pattern |
 | **No static IAM access keys** | ✅ Good | ESO + Velero use EC2 instance profile (IMDS); keys removed |
@@ -1019,7 +1019,7 @@ Expert assessment of this repository layout against production architecture stan
 
 ## CI
 
-On push/PR: `terraform validate` and yamllint on manifests. Does not deploy to AWS (no credentials in CI by default).
+On push/PR: Terraform fmt/validate, TFLint, yamllint, and kubeconform. Does not deploy to AWS (no credentials in CI by default).
 
 ---
 
