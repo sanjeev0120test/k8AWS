@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   validate:
-    timeout-minutes: 8
+    timeout-minutes: 5
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -26,6 +26,12 @@ jobs:
         uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
         with:
           terraform_version: 1.17.3
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-ci.txt
 
       - name: Terraform Format
         working-directory: terraform
@@ -39,7 +45,30 @@ jobs:
         working-directory: terraform
         run: terraform validate
 
+      - name: TFLint
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /tmp/tflint.zip \
+            https://github.com/terraform-linters/tflint/releases/download/v0.66.0/tflint_linux_amd64.zip
+          echo "22be11cadc25cd02401e94c0ccc91aa63467debb8485c2a755d98f4c0a9d1e2e  /tmp/tflint.zip" | sha256sum -c -
+          unzip -qo /tmp/tflint.zip -d /tmp
+          sudo install -m 0755 /tmp/tflint /usr/local/bin/tflint
+          tflint --config "$GITHUB_WORKSPACE/.tflint.hcl" --chdir=terraform --init
+          tflint --config "$GITHUB_WORKSPACE/.tflint.hcl" --chdir=terraform --format compact
+
       - name: Validate YAML manifests
         run: |
-          python -m pip install yamllint==1.37.1
+          python -m pip install -r requirements-ci.txt
           yamllint -d relaxed manifests/
+
+      - name: kubeconform
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /tmp/kubeconform.tgz \
+            https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-linux-amd64.tar.gz
+          echo "9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883  /tmp/kubeconform.tgz" | sha256sum -c -
+          tar -xzf /tmp/kubeconform.tgz -C /tmp kubeconform
+          sudo install -m 0755 /tmp/kubeconform /usr/local/bin/kubeconform
+          kubeconform -strict -summary -ignore-missing-schemas -kubernetes-version 1.31.0 manifests/
