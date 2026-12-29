@@ -6,6 +6,6 @@ metadata:
   annotations:
     github.com/project-slug: sanjeev0120test/k8AWS
 spec:
-  type: service
-  lifecycle: production
+  type: application
+  lifecycle: experimental
   owner: sanjeev0120test
