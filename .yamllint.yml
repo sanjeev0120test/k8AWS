@@ -1,0 +1,7 @@
+extends: relaxed
+
+rules:
+  # Kubernetes manifests routinely exceed the 80-column default.
+  line-length:
+    max: 160
+    level: warning
